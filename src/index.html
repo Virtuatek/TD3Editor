@@ -1,0 +1,3249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TD-3 Pattern Editor — Behringer TD-3 Web MIDI &amp; Acid Sequencer</title>
+  <style>
+    /* =========================================================================
+       TD-3 PATTERN EDITOR — DARK STUDIO HARDWARE THEME (Zero External Deps)
+       ========================================================================= */
+    :root {
+      --bg-app: #0e1014;
+      --bg-panel: #161920;
+      --bg-panel-elevated: #1d212b;
+      --bg-step: #1a1e27;
+      --bg-step-beat: #202532;
+      --bg-step-inactive: #13161c;
+      --bg-input: #101319;
+
+      --border-subtle: #282e3b;
+      --border-strong: #3a4254;
+
+      --text-primary: #e8ecf4;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+
+      /* Acid / Hardware Accent Colors */
+      --accent-amber: #f59e0b;
+      --accent-amber-glow: rgba(245, 158, 11, 0.35);
+      --accent-acid: #d9f99d;
+      --accent-acid-strong: #a3e635;
+      --accent-red: #ef4444;
+      --accent-red-glow: rgba(239, 68, 68, 0.45);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-glow: rgba(6, 182, 212, 0.35);
+      --accent-green: #22c55e;
+      --accent-green-glow: rgba(34, 197, 94, 0.4);
+      --accent-purple: #a855f7;
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       HEADER & MIDI CONNECTION PANEL
+       ========================================================================= */
+    .app-header {
+      background: linear-gradient(180deg, #1b1f29 0%, #14171f 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0e1014;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 0 12px var(--accent-amber-glow);
+      user-select: none;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-title span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .midi-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+    }
+
+    .midi-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-right: 8px;
+      border-right: 1px solid var(--border-subtle);
+      min-width: 112px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #3f4756;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+      flex-shrink: 0;
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .led.connected {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green-glow), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    .led.ready {
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber-glow);
+    }
+
+    .led.error {
+      background: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red-glow);
+    }
+
+    .led.activity {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan-glow);
+    }
+
+    .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .field-inline label {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.68rem;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+    }
+
+    .midi-select {
+      min-width: 155px;
+      max-width: 210px;
+    }
+
+    /* =========================================================================
+       BUTTONS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #272d3b;
+      border-color: #525d75;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #f59e0b;
+      color: #0e1014;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 12px var(--accent-amber-glow);
+    }
+
+    .btn-cyan {
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.5);
+      color: #67e8f9;
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: rgba(6, 182, 212, 0.25);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-acid {
+      background: rgba(163, 230, 53, 0.14);
+      border-color: rgba(163, 230, 53, 0.45);
+      color: var(--accent-acid);
+    }
+
+    .btn-acid:hover:not(:disabled) {
+      background: rgba(163, 230, 53, 0.25);
+      border-color: var(--accent-acid-strong);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: var(--accent-red);
+    }
+
+    .btn-play {
+      min-width: 88px;
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .btn-play:hover:not(:disabled) {
+      background: rgba(34, 197, 94, 0.26);
+      border-color: var(--accent-green);
+    }
+
+    .btn-play.playing {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--accent-red);
+      color: #fca5a5;
+      box-shadow: 0 0 12px var(--accent-red-glow);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+    }
+
+    /* =========================================================================
+       ERROR / WARNING BANNERS
+       ========================================================================= */
+    .alert-banner {
+      display: none;
+      margin: 14px 20px 0;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+      font-size: 0.84rem;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .alert-banner.warning {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+    }
+
+    .alert-icon {
+      font-size: 1.15rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .alert-content strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #fff;
+    }
+
+    .alert-content code {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.78rem;
+    }
+
+    /* =========================================================================
+       MAIN WORKSPACE LAYOUT
+       ========================================================================= */
+    .main-container {
+      width: 100%;
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+    }
+
+    /* =========================================================================
+       TOP CONTROL STRIPS: SYSEX TRANSFER & SYNTH PREVIEW
+       ========================================================================= */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.35fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1120px) {
+      .top-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slot-selector-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+    }
+
+    .hardware-hint {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(245, 158, 11, 0.06);
+      border: 1px solid rgba(245, 158, 11, 0.18);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+
+    .hardware-hint span.hint-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      flex-shrink: 0;
+    }
+
+    /* Synth Controls */
+    .synth-knobs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .slider-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 96px;
+      flex: 1;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      color: var(--accent-amber);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: #282e3b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      border: 2px solid #0e1014;
+      box-shadow: 0 0 6px var(--accent-amber-glow);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      border: 2px solid #0e1014;
+      box-shadow: 0 0 6px var(--accent-amber-glow);
+      cursor: pointer;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .seg-btn + .seg-btn {
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .seg-btn.active {
+      background: var(--accent-amber);
+      color: #0e1014;
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       GLOBAL PATTERN TOOLBAR
+       ========================================================================= */
+    .pattern-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .toggle-pill.active {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.15);
+      color: #67e8f9;
+    }
+
+    .toggle-pill .pill-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #475467;
+    }
+
+    .toggle-pill.active .pill-led {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 6px var(--accent-cyan-glow);
+    }
+
+    /* =========================================================================
+       16-STEP SEQUENCER GRID
+       ========================================================================= */
+    .sequencer-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(78px, 1fr));
+      gap: 6px;
+      min-width: 1280px;
+    }
+
+    .step-card {
+      background: var(--bg-step);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.12s, background-color 0.12s, opacity 0.2s, transform 0.1s;
+      position: relative;
+    }
+
+    /* Beat 1, 5, 9, 13 visual grouping */
+    .step-card.beat-start {
+      background: var(--bg-step-beat);
+      border-top: 2px solid var(--accent-amber);
+    }
+
+    .step-card.beyond-length {
+      opacity: 0.3;
+      background: var(--bg-step-inactive);
+    }
+
+    .step-card.mode-rest {
+      border-color: #252a36;
+    }
+
+    .step-card.mode-rest .step-pitch-area {
+      opacity: 0.35;
+    }
+
+    .step-card.mode-tie {
+      border-color: rgba(6, 182, 212, 0.45);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.08) 0%, var(--bg-step) 100%);
+    }
+
+    .step-card.is-playing {
+      border-color: var(--accent-acid-strong);
+      box-shadow: 0 0 0 1px var(--accent-acid-strong), 0 0 16px rgba(163, 230, 53, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .step-card.beat-start .step-num {
+      color: var(--accent-amber);
+    }
+
+    .step-play-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2c3342;
+      transition: background-color 0.06s, box-shadow 0.06s;
+    }
+
+    .step-card.is-playing .step-play-led {
+      background: var(--accent-acid-strong);
+      box-shadow: 0 0 8px var(--accent-acid-strong);
+    }
+
+    /* Visual Pitch Mini-Bar */
+    .pitch-meter {
+      height: 4px;
+      background: #101319;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .pitch-meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-amber), var(--accent-acid-strong));
+      border-radius: 2px;
+      transition: width 0.12s ease;
+    }
+
+    .step-pitch-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+
+    .step-note-select {
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 5px 2px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    /* Octave 3-way buttons */
+    .oct-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .oct-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 3px 0;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .oct-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .oct-btn.active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    /* Gate Mode 3-way buttons (Note / Tie / Rest) */
+    .gate-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .gate-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 4px 0;
+      border-radius: 3px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.12s;
+    }
+
+    .gate-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .gate-btn.active-note {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--accent-green);
+      color: #86efac;
+    }
+
+    .gate-btn.active-tie {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--accent-cyan);
+      color: #67e8f9;
+    }
+
+    .gate-btn.active-rest {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: #64748b;
+      color: #cbd5e1;
+    }
+
+    /* Accent & Slide Toggle Buttons */
+    .mod-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .mod-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .mod-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2c3342;
+      transition: all 0.12s;
+    }
+
+    .mod-btn.accent-on {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--accent-red);
+      color: #fca5a5;
+    }
+
+    .mod-btn.accent-on .mod-led {
+      background: var(--accent-red);
+      box-shadow: 0 0 7px var(--accent-red-glow);
+    }
+
+    .mod-btn.slide-on {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: var(--accent-purple);
+      color: #d8b4fe;
+    }
+
+    .mod-btn.slide-on .mod-led {
+      background: var(--accent-purple);
+      box-shadow: 0 0 7px rgba(168, 85, 247, 0.6);
+    }
+
+    /* =========================================================================
+       PIANO ROLL EDITOR (SynthTool-inspired Dark Studio Layout)
+       ========================================================================= */
+    .piano-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .piano-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend-swatch.sw-note {
+      background: linear-gradient(90deg, #f59e0b, #ea580c);
+    }
+
+    .legend-swatch.sw-accent {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      box-shadow: 0 0 5px var(--accent-red-glow);
+    }
+
+    .legend-swatch.sw-slide {
+      background: linear-gradient(90deg, #f59e0b 55%, #a855f7 100%);
+    }
+
+    .legend-swatch.sw-tie {
+      background: rgba(6, 182, 212, 0.75);
+    }
+
+    .piano-roll-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #101319;
+      user-select: none;
+    }
+
+    .piano-roll-table {
+      min-width: 920px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .piano-header-row {
+      display: grid;
+      grid-template-columns: 76px repeat(16, minmax(52px, 1fr));
+      background: var(--bg-panel-elevated);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .piano-corner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border-strong);
+      letter-spacing: 0.04em;
+    }
+
+    .piano-step-hdr {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-right: 1px solid var(--border-subtle);
+      background: #1b202b;
+      transition: background-color 0.08s, color 0.08s;
+    }
+
+    .piano-step-hdr:last-child {
+      border-right: none;
+    }
+
+    .piano-step-hdr.beat-start {
+      color: var(--accent-amber);
+      border-left: 1px solid var(--border-strong);
+    }
+
+    .piano-step-hdr.beyond-length {
+      opacity: 0.3;
+    }
+
+    .piano-step-hdr.is-playing {
+      background: var(--accent-cyan);
+      color: #0b0e13;
+      box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.35);
+    }
+
+    .piano-row {
+      display: grid;
+      grid-template-columns: 76px repeat(16, minmax(52px, 1fr));
+      height: 17px;
+    }
+
+    .piano-row.octave-bottom {
+      border-bottom: 1px solid #3c465a;
+    }
+
+    /* Left Vertical Piano Keyboard Column */
+    .piano-key {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 6px;
+      border-right: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.08s;
+    }
+
+    .piano-key.key-white {
+      background: linear-gradient(90deg, #cfd6e4 0%, #e4e9f2 100%);
+      color: #1e2430;
+      border-bottom: 1px solid rgba(15, 20, 30, 0.22);
+    }
+
+    .piano-key.key-white:hover {
+      background: #fff;
+    }
+
+    .piano-key.key-black {
+      background: linear-gradient(90deg, #cfd6e4 0%, #e4e9f2 100%);
+      color: #64748b;
+    }
+
+    .piano-key.key-black::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 1px;
+      bottom: 1px;
+      width: 62%;
+      background: linear-gradient(90deg, #0d1016 0%, #232938 85%, #161a24 100%);
+      border-radius: 0 3px 3px 0;
+      border: 1px solid #090b10;
+      border-left: none;
+      box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .piano-key.key-black::after {
+      content: "";
+      position: absolute;
+      left: 62%;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(15, 20, 30, 0.25);
+    }
+
+    .piano-key.key-black:hover::before {
+      background: linear-gradient(90deg, #1b2230 0%, #343e54 100%);
+    }
+
+    .piano-key.key-active.key-white {
+      background: var(--accent-cyan);
+      color: #0b0e13;
+    }
+
+    .piano-key.key-active.key-black::before {
+      background: linear-gradient(90deg, #0891b2 0%, #22d3ee 100%);
+      border-color: #67e8f9;
+    }
+
+    /* Piano Roll Grid Cells */
+    .piano-cell {
+      position: relative;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+      background: #1a1e28;
+      cursor: crosshair;
+      transition: background-color 0.06s;
+    }
+
+    .piano-cell:last-child {
+      border-right: none;
+    }
+
+    .piano-cell.row-black {
+      background: #13161e;
+    }
+
+    .piano-cell.beat-start {
+      border-left: 1px solid rgba(245, 158, 11, 0.24);
+    }
+
+    .piano-cell.beyond-length {
+      background: #0e1016;
+      opacity: 0.4;
+    }
+
+    .piano-cell:hover {
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .piano-cell.col-playing {
+      background: rgba(163, 230, 53, 0.07);
+    }
+
+    /* Note Bars inside Piano Roll Cells */
+    .pr-note-bar {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 1px;
+      width: 56%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .pr-note-bar.full-width {
+      width: calc(100% - 1px);
+      border-radius: 2px 1px 1px 2px;
+    }
+
+    .pr-note-bar.is-accent {
+      background: linear-gradient(90deg, #fb923c 0%, #ef4444 100%);
+      box-shadow: 0 0 8px var(--accent-red-glow);
+      border-left: 2px solid #fef08a;
+    }
+
+    .pr-note-bar.is-slide {
+      background: linear-gradient(90deg, #f59e0b 0%, #d97706 62%, #a855f7 100%);
+      box-shadow: 0 0 6px rgba(168, 85, 247, 0.4);
+    }
+
+    .pr-note-bar.is-accent.is-slide {
+      background: linear-gradient(90deg, #ef4444 0%, #f97316 55%, #a855f7 100%);
+    }
+
+    .pr-note-bar.is-tie {
+      left: 0;
+      width: 62%;
+      border-radius: 0 2px 2px 0;
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.85) 0%, rgba(34, 211, 238, 0.65) 100%);
+      box-shadow: 0 0 5px var(--accent-cyan-glow);
+    }
+
+    .pr-note-bar.is-tie.full-width {
+      width: 100%;
+      border-radius: 0;
+    }
+
+    .piano-hint-bar {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       COLLAPSIBLE SYSEX DEBUG CONSOLE
+       ========================================================================= */
+    .debug-panel {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .debug-header {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      background: var(--bg-panel-elevated);
+      user-select: none;
+    }
+
+    .debug-header:hover {
+      background: #232836;
+    }
+
+    .debug-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .debug-panel.open .debug-chevron {
+      transform: rotate(90deg);
+    }
+
+    .debug-body {
+      display: none;
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+      background: #0b0d11;
+    }
+
+    .debug-panel.open .debug-body {
+      display: block;
+    }
+
+    .debug-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .debug-log {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      line-height: 1.55;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #07090c;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: #cbd5e1;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      word-break: break-all;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    .log-time {
+      color: var(--text-muted);
+      margin-right: 8px;
+    }
+
+    .log-tag {
+      display: inline-block;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 3px;
+      margin-right: 8px;
+      font-size: 0.68rem;
+    }
+
+    .log-tag.tx {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--accent-amber);
+    }
+
+    .log-tag.rx {
+      background: rgba(6, 182, 212, 0.2);
+      color: #67e8f9;
+    }
+
+    .log-tag.info {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .log-tag.err {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .log-hex {
+      display: block;
+      margin-top: 3px;
+      color: #94a3b8;
+      font-size: 0.71rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e2430;
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent-amber);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      max-width: 360px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.success { border-left-color: var(--accent-green); }
+    .toast.error { border-left-color: var(--accent-red); }
+    .toast.info { border-left-color: var(--accent-cyan); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- =======================================================================
+       HEADER & MIDI CONNECTION PANEL
+       ======================================================================= -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">TD-3</div>
+      <div class="brand-title">
+        <h1>Behringer TD-3 Pattern Editor</h1>
+        <span>Web MIDI SysEx Librarian &amp; 303 Acid Sequencer</span>
+      </div>
+    </div>
+
+    <div class="midi-panel" aria-label="MIDI Verbindung">
+      <div class="midi-status" title="Web MIDI Verbindungsstatus">
+        <span id="midiLed" class="led"></span>
+        <span id="midiStatusText">Initialisiere…</span>
+      </div>
+
+      <div class="field-inline">
+        <label for="midiInputSelect">MIDI In</label>
+        <select id="midiInputSelect" class="midi-select">
+          <option value="">— Kein Gerät —</option>
+        </select>
+      </div>
+
+      <div class="field-inline">
+        <label for="midiOutputSelect">MIDI Out</label>
+        <select id="midiOutputSelect" class="midi-select">
+          <option value="">— Kein Gerät —</option>
+        </select>
+      </div>
+
+      <button id="refreshMidiBtn" class="btn btn-sm" title="MIDI-Geräte neu einlesen">
+        ↻ Refresh Devices
+      </button>
+    </div>
+  </header>
+
+  <!-- Browser Security / Web MIDI Error Banner -->
+  <div id="midiErrorBanner" class="alert-banner" role="alert">
+    <div class="alert-icon">⚠️</div>
+    <div class="alert-content" id="midiErrorContent"></div>
+  </div>
+
+  <!-- =======================================================================
+       MAIN WORKSPACE
+       ======================================================================= -->
+  <main class="main-container">
+    <!-- Top Row: Hardware SysEx Transfer + Browser Audio Preview -->
+    <section class="top-grid">
+      <!-- TD-3 SysEx Transfer Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            Behringer TD-3 SysEx Transfer
+          </div>
+          <span style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono);">
+            F0 00 20 32 00 01 0A … F7
+          </span>
+        </div>
+
+        <div class="control-row">
+          <div class="slot-selector-group">
+            <div class="field-inline">
+              <label for="slotGroup">Group</label>
+              <select id="slotGroup">
+                <option value="0">1 (I)</option>
+                <option value="1">2 (II)</option>
+                <option value="2">3 (III)</option>
+                <option value="3">4 (IV)</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label for="slotPattern">Pattern</label>
+              <select id="slotPattern">
+                <option value="0">1</option>
+                <option value="1">2</option>
+                <option value="2">3</option>
+                <option value="3">4</option>
+                <option value="4">5</option>
+                <option value="5">6</option>
+                <option value="6">7</option>
+                <option value="7">8</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label for="slotSection">Section</label>
+              <select id="slotSection">
+                <option value="A">A</option>
+                <option value="B">B</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="sendToTd3Btn" class="btn btn-primary" title="Aktuelles Pattern per SysEx an TD-3 senden">
+            ▲ Send to TD-3
+          </button>
+          <button id="loadFromTd3Btn" class="btn btn-cyan" title="Pattern per SysEx-Request von TD-3 laden">
+            ▼ Load from TD-3
+          </button>
+        </div>
+
+        <div class="hardware-hint">
+          <span class="hint-dot"></span>
+          <span>
+            <strong>Hardware-Hinweis:</strong> Für den USB-SysEx-Transfer muss die TD-3 im
+            <strong>USB/MIDI-Sync-Modus</strong> stehen und der interne Sequencer sollte
+            <strong>gestoppt</strong> sein (nur über USB-MIDI, nicht 5-Pol DIN).
+          </span>
+        </div>
+      </div>
+
+      <!-- Browser Audio Preview (Web Audio API 303 Monosynth) -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot" style="background: var(--accent-acid-strong);"></span>
+            Audio-Vorschau (Web Audio 303 Synth)
+          </div>
+          <div class="seg-group" role="group" aria-label="Oszillator Wellenform">
+            <button id="waveSawBtn" class="seg-btn active" data-wave="sawtooth">SAW</button>
+            <button id="waveSquareBtn" class="seg-btn" data-wave="square">SQR</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <button id="playStopBtn" class="btn btn-play">▶ Play</button>
+
+          <div class="field-inline" style="background: var(--bg-input); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+            <label for="bpmInput">BPM</label>
+            <input id="bpmSlider" type="range" min="40" max="240" value="132" style="width: 90px;" />
+            <input id="bpmInput" type="number" min="40" max="240" value="132" style="width: 58px; font-family: var(--font-mono); text-align: center;" />
+          </div>
+
+          <div class="field-inline" style="margin-left: auto; font-size: 0.72rem; color: var(--text-muted);">
+            Step: <strong id="currentStepReadout" style="color: var(--accent-acid-strong); font-family: var(--font-mono); min-width: 24px; display: inline-block;">--</strong>
+          </div>
+        </div>
+
+        <div class="synth-knobs">
+          <div class="slider-control">
+            <div class="slider-header">
+              <span>Cutoff</span>
+              <span id="cutoffVal" class="slider-val">950 Hz</span>
+            </div>
+            <input id="cutoffSlider" type="range" min="120" max="6000" value="950" />
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <span>Resonance</span>
+              <span id="resoVal" class="slider-val">12.0</span>
+            </div>
+            <input id="resoSlider" type="range" min="1" max="24" step="0.5" value="12" />
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <span>Env Mod</span>
+              <span id="envModVal" class="slider-val">70%</span>
+            </div>
+            <input id="envModSlider" type="range" min="0" max="100" value="70" />
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-header">
+              <span>Decay</span>
+              <span id="decayVal" class="slider-val">240 ms</span>
+            </div>
+            <input id="decaySlider" type="range" min="60" max="800" value="240" />
+          </div>
+
+          <div class="slider-control" style="max-width: 110px;">
+            <div class="slider-header">
+              <span>Volume</span>
+              <span id="volVal" class="slider-val">75%</span>
+            </div>
+            <input id="volSlider" type="range" min="0" max="100" value="75" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16-Step Sequencer Editor Panel -->
+    <section class="panel">
+      <div class="pattern-toolbar">
+        <div class="toolbar-left">
+          <div class="panel-title" style="margin-right: 6px;">
+            <span class="dot" style="background: var(--accent-cyan);"></span>
+            16-Step Sequencer
+          </div>
+
+          <div class="field-inline" style="background: var(--bg-input); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+            <label for="patternLengthSelect">Länge</label>
+            <select id="patternLengthSelect"></select>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">Steps</span>
+          </div>
+
+          <button id="tripletToggleBtn" class="toggle-pill" type="button" aria-pressed="false">
+            <span class="pill-led"></span>
+            Triplet Mode
+          </button>
+        </div>
+
+        <div class="toolbar-right">
+          <button id="randomizeBtn" class="btn btn-acid" title="Musikalische Acid-Bassline generieren">
+            🎲 Randomize Acid
+          </button>
+          <button id="clearPatternBtn" class="btn btn-danger" title="Pattern auf Standard zurücksetzen">
+            ✕ Clear
+          </button>
+          <button id="exportJsonBtn" class="btn" title="Pattern als JSON-Datei exportieren">
+            ⬇ Export JSON
+          </button>
+          <button id="importJsonBtn" class="btn" title="Pattern aus JSON-Datei laden">
+            ⬆ Import JSON
+          </button>
+          <input id="importJsonFile" type="file" accept=".json,application/json" class="sr-only" />
+        </div>
+      </div>
+
+      <div class="sequencer-scroll">
+        <div id="stepGrid" class="step-grid" role="region" aria-label="16-Step Sequencer Grid"></div>
+      </div>
+    </section>
+
+    <!-- Piano Roll Editor Panel (SynthTool-style, 2-Way Synced) -->
+    <section id="pianoRollPanel" class="panel">
+      <div class="piano-toolbar">
+        <div class="toolbar-left">
+          <div class="panel-title" style="margin-right: 6px;">
+            <span class="dot" style="background: var(--accent-amber);"></span>
+            Klaviereditor (Piano Roll)
+          </div>
+
+          <div class="seg-group" role="group" aria-label="Piano Roll Werkzeug">
+            <button type="button" class="seg-btn active" data-pr-tool="draw" title="Klick: Note setzen/löschen, Ziehen: Pitch/Tie">✏ Zeichnen</button>
+            <button type="button" class="seg-btn" data-pr-tool="accent" title="Klick auf Step: Accent umschalten">⚡ Accent</button>
+            <button type="button" class="seg-btn" data-pr-tool="slide" title="Klick auf Step: Slide umschalten">〰 Slide</button>
+            <button type="button" class="seg-btn" data-pr-tool="tie" title="Klick auf Step: Tie (Halten) umschalten">━ Tie</button>
+          </div>
+        </div>
+
+        <div class="piano-legend">
+          <span class="legend-item"><span class="legend-swatch sw-note"></span>Note</span>
+          <span class="legend-item"><span class="legend-swatch sw-accent"></span>Accent</span>
+          <span class="legend-item"><span class="legend-swatch sw-slide"></span>Slide</span>
+          <span class="legend-item"><span class="legend-swatch sw-tie"></span>Tie</span>
+        </div>
+      </div>
+
+      <div class="piano-roll-scroll">
+        <div id="pianoRollGrid" class="piano-roll-table" role="region" aria-label="Piano Roll Editor"></div>
+      </div>
+
+      <div class="piano-hint-bar">
+        <span><strong>Tipp:</strong> Linksklick setzt/entfernt Noten · Vertikal ziehen ändert Tonhöhe · Horizontal ziehen erzeugt <strong>Tie</strong> · Rechtsklick schaltet <strong>Accent/Slide</strong> durch.</span>
+        <span>Klick auf Klaviertasten links = Ton-Vorschau</span>
+      </div>
+    </section>
+
+    <!-- Collapsible SysEx Debug Console -->
+    <section id="debugPanel" class="panel debug-panel">
+      <div id="debugHeader" class="debug-header" role="button" tabindex="0" aria-expanded="false">
+        <div class="panel-title">
+          <span class="debug-chevron">▶</span>
+          SysEx Debug-Konsole (TX / RX Hex Monitor)
+        </div>
+        <span id="debugCountBadge" style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono);">
+          0 Einträge
+        </span>
+      </div>
+
+      <div class="debug-body">
+        <div class="debug-actions">
+          <div style="font-size: 0.74rem; color: var(--text-secondary);">
+            Zeigt alle ein- und ausgehenden Behringer TD-3 SysEx-Hex-Strings inkl. Byte-Länge.
+          </div>
+          <div class="control-row">
+            <button id="testLoopbackBtn" class="btn btn-sm btn-cyan" title="Kodiert das aktuelle Pattern und dekodiert es zur Verifikation">
+              ⇄ Test Encode/Decode
+            </button>
+            <button id="copyLogBtn" class="btn btn-sm">Kopieren</button>
+            <button id="clearLogBtn" class="btn btn-sm btn-danger">Log leeren</button>
+          </div>
+        </div>
+        <div id="debugLog" class="debug-log" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       CONSTANTS & NOTE DEFINITIONS
+       ========================================================================= */
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const DEFAULT_STEP_COUNT = 16;
+
+    /* =========================================================================
+       1. TD3SysExHandler — BEHRINGER TD-3 BIDIRECTIONAL SYSEX CODEC
+       =========================================================================
+       Reverse-engineered Behringer TD-3 (Standard) USB-MIDI SysEx Specification:
+       Header: F0 00 20 32 00 01 0A
+         - 00 20 32 : Behringer IEEE Manufacturer ID
+         - 00 01 0A : Behringer TD-3 Device Identifier
+
+       Command 0x77 — Pattern Dump Request (11 bytes):
+         [0x00]      0xF0  SysEx Start
+         [0x01..03]  00 20 32  Behringer ID
+         [0x04..06]  00 01 0A  TD-3 Device ID
+         [0x07]      0x77  Command: Request Pattern Dump
+         [0x08]      gg    Group index (0x00 = Group 1 .. 0x03 = Group 4)
+         [0x09]      pp    Pattern slot (0x00..0x07 = 1A..8A, 0x08..0x0F = 1B..8B)
+         [0x0A]      0xF7  SysEx End
+
+       Command 0x78 — Pattern Data Dump / Write (123 bytes = 0x7B):
+         [0x00]      0xF0  SysEx Start
+         [0x01..06]  00 20 32 00 01 0A  Behringer TD-3 Header
+         [0x07]      0x78  Command: Pattern Dump / Write
+         [0x08]      gg    Group index (0x00..0x03)
+         [0x09]      pp    Pattern slot (0x00..0x0F; Section A = 0..7, Section B = 8..15)
+         [0x0A..0B]  00 00 Reserved / Padding
+         [0x0C..2B]  32 bytes: Pitches for Steps 0..15 (2 nibble-bytes per step)
+                     Each pitch raw value = 24 + (octave * 12) + semitone:
+                       Octave -1 (Down):   0x0C..0x17 (12..23)
+                       Octave  0 (Normal): 0x18..0x23 (24..35, TD-3 C2 base = 0x18)
+                       Octave +1 (Up):     0x24..0x2F (36..47)
+                     Stored as [ (raw >> 4) & 0x0F, raw & 0x0F ]
+         [0x2C..4B]  32 bytes: Accent flags for Steps 0..15 (2 bytes/step: 00 01 = On, 00 00 = Off)
+         [0x4C..6B]  32 bytes: Slide flags for Steps 0..15  (2 bytes/step: 00 01 = On, 00 00 = Off)
+         [0x6C..6D]  2 bytes: Triplet Mode (00 01 = On, 00 00 = Off)
+         [0x6E..6F]  2 bytes: Pattern Length 1..16 as nibbles [ (len >> 4) & 0x0F, len & 0x0F ]
+         [0x70..71]  2 bytes: Reserved (00 00)
+         [0x72..75]  4 bytes: Tie Bitmask (INVERTED: bit 1 = Note/Trigger, bit 0 = Tie)
+                     Nibble layout across 4 bytes:
+                       +0: xxxx7654 (steps 4..7)   +1: xxxx3210 (steps 0..3)
+                       +2: xxxxFEDC (steps 12..15) +3: xxxxBA98 (steps 8..11)
+         [0x76..79]  4 bytes: Rest Bitmask (NORMAL: bit 1 = Rest, bit 0 = Active)
+                     Same nibble layout: xxxx7654, xxxx3210, xxxxFEDC, xxxxBA98
+         [0x7A]      0xF7  SysEx End (No checksum byte on TD-3)
+       ========================================================================= */
+    class TD3SysExHandler {
+      static HEADER = [0x00, 0x20, 0x32, 0x00, 0x01, 0x0A];
+      static CMD_REQUEST_PATTERN = 0x77;
+      static CMD_PATTERN_DATA = 0x78;
+      static PATTERN_DUMP_LENGTH = 123; // 0x7B bytes
+      static BASE_NOTE_OFFSET = 24;     // 0x18 = C in normal octave (0)
+
+      /**
+       * Converts Group (0..3), Pattern (0..7), Section ('A'|'B') into TD-3 slot bytes.
+       * @returns {{ groupByte: number, patternByte: number }}
+       */
+      static encodeSlot(groupIndex, patternIndex, section) {
+        const g = Math.max(0, Math.min(3, Number(groupIndex) || 0));
+        const p = Math.max(0, Math.min(7, Number(patternIndex) || 0));
+        const secOffset = section === 'B' ? 8 : 0;
+        return {
+          groupByte: g,
+          patternByte: p + secOffset
+        };
+      }
+
+      /**
+       * Decodes TD-3 slot bytes back into Group (0..3), Pattern (0..7), Section ('A'|'B').
+       */
+      static decodeSlot(groupByte, patternByte) {
+        const group = Math.max(0, Math.min(3, groupByte & 0x03));
+        const section = (patternByte & 0x0F) >= 8 ? 'B' : 'A';
+        const pattern = (patternByte & 0x0F) % 8;
+        return { group, pattern, section };
+      }
+
+      /**
+       * Builds an 11-byte SysEx Pattern Dump Request (0x77).
+       * @returns {Uint8Array}
+       */
+      static buildPatternRequest(groupIndex, patternIndex, section) {
+        const { groupByte, patternByte } = this.encodeSlot(groupIndex, patternIndex, section);
+        return new Uint8Array([
+          0xF0,
+          ...this.HEADER,
+          this.CMD_REQUEST_PATTERN,
+          groupByte,
+          patternByte,
+          0xF7
+        ]);
+      }
+
+      /**
+       * Encodes an internal pattern object into a 123-byte TD-3 Pattern Dump (0x78).
+       * @param {Object} patternData - { length: 1..16, triplet: boolean, steps: Array<Step> }
+       * @param {number} groupIndex - 0..3 (Group 1..4)
+       * @param {number} patternIndex - 0..7 (Pattern 1..8)
+       * @param {'A'|'B'} section - 'A' or 'B'
+       * @returns {Uint8Array}
+       */
+      static encodePattern(patternData, groupIndex, patternIndex, section) {
+        const bytes = new Uint8Array(this.PATTERN_DUMP_LENGTH);
+        const { groupByte, patternByte } = this.encodeSlot(groupIndex, patternIndex, section);
+
+        // 0x00: SysEx Start + Header + Command + Slot
+        bytes[0x00] = 0xF0;
+        for (let i = 0; i < this.HEADER.length; i++) {
+          bytes[0x01 + i] = this.HEADER[i];
+        }
+        bytes[0x07] = this.CMD_PATTERN_DATA;
+        bytes[0x08] = groupByte;
+        bytes[0x09] = patternByte;
+        bytes[0x0A] = 0x00;
+        bytes[0x0B] = 0x00;
+
+        // Steps 0..15: Pitches (0x0C..0x2B), Accents (0x2C..0x4B), Slides (0x4C..0x6B)
+        for (let i = 0; i < 16; i++) {
+          const step = patternData.steps[i] || {
+            note: 0, octave: 0, mode: 'note', accent: false, slide: false
+          };
+
+          // Pitch raw value: 12..47 (0x0C..0x2F)
+          const rawPitch = Math.max(
+            0x0C,
+            Math.min(0x30, this.BASE_NOTE_OFFSET + (step.octave * 12) + step.note)
+          );
+          bytes[0x0C + i * 2] = (rawPitch >> 4) & 0x0F;
+          bytes[0x0C + i * 2 + 1] = rawPitch & 0x0F;
+
+          // Accent: 0x00 0x01 (On) / 0x00 0x00 (Off)
+          bytes[0x2C + i * 2] = 0x00;
+          bytes[0x2C + i * 2 + 1] = step.accent ? 0x01 : 0x00;
+
+          // Slide: 0x00 0x01 (On) / 0x00 0x00 (Off)
+          bytes[0x4C + i * 2] = 0x00;
+          bytes[0x4C + i * 2 + 1] = step.slide ? 0x01 : 0x00;
+        }
+
+        // 0x6C..0x6D: Triplet flag
+        bytes[0x6C] = 0x00;
+        bytes[0x6D] = patternData.triplet ? 0x01 : 0x00;
+
+        // 0x6E..0x6F: Pattern length (1..16) split into 2 nibbles
+        const len = Math.max(1, Math.min(16, Number(patternData.length) || 16));
+        bytes[0x6E] = (len >> 4) & 0x0F;
+        bytes[0x6F] = len & 0x0F;
+
+        // 0x70..0x71: Reserved
+        bytes[0x70] = 0x00;
+        bytes[0x71] = 0x00;
+
+        // 0x72..0x75: Tie bitmask (INVERTED: 1 = Gate/Note, 0 = Tie)
+        // 0x76..0x79: Rest bitmask (NORMAL:   1 = Rest,      0 = Active)
+        const tieMask = this.packBitmask(patternData.steps, (s) => s.mode !== 'tie');
+        const restMask = this.packBitmask(patternData.steps, (s) => s.mode === 'rest');
+
+        for (let i = 0; i < 4; i++) {
+          bytes[0x72 + i] = tieMask[i];
+          bytes[0x76 + i] = restMask[i];
+        }
+
+        // 0x7A: SysEx End
+        bytes[0x7A] = 0xF7;
+        return bytes;
+      }
+
+      /**
+       * Packs 16 boolean flags into the TD-3 4-byte nibble format:
+       * [ steps 4..7, steps 0..3, steps 12..15, steps 8..11 ]
+       */
+      static packBitmask(steps, predicate) {
+        const nibble = (startIdx) => {
+          let val = 0;
+          for (let bit = 0; bit < 4; bit++) {
+            const step = steps[startIdx + bit];
+            if (step && predicate(step)) {
+              val |= (1 << bit);
+            }
+          }
+          return val & 0x0F;
+        };
+        return [
+          nibble(4),  // xxxx7654
+          nibble(0),  // xxxx3210
+          nibble(12), // xxxxFEDC
+          nibble(8)   // xxxxBA98
+        ];
+      }
+
+      /**
+       * Unpacks the TD-3 4-byte nibble bitmask into a 16-element boolean array.
+       */
+      static unpackBitmask(bytes, offset) {
+        const result = new Array(16).fill(false);
+        const readNibble = (byteVal, startIdx) => {
+          for (let bit = 0; bit < 4; bit++) {
+            result[startIdx + bit] = Boolean((byteVal >> bit) & 0x01);
+          }
+        };
+        readNibble(bytes[offset + 0], 4);  // xxxx7654
+        readNibble(bytes[offset + 1], 0);  // xxxx3210
+        readNibble(bytes[offset + 2], 12); // xxxxFEDC
+        readNibble(bytes[offset + 3], 8);  // xxxxBA98
+        return result;
+      }
+
+      /**
+       * Checks if a raw MIDI message is a valid Behringer TD-3 Pattern Dump (0x78).
+       */
+      static isTD3PatternDump(data) {
+        if (!data || data.length < this.PATTERN_DUMP_LENGTH) return false;
+        if (data[0] !== 0xF0 || data[data.length - 1] !== 0xF7) return false;
+        for (let i = 0; i < this.HEADER.length; i++) {
+          if (data[1 + i] !== this.HEADER[i]) return false;
+        }
+        return data[0x07] === this.CMD_PATTERN_DATA;
+      }
+
+      /**
+       * Decodes a 123-byte TD-3 SysEx Pattern Dump (0x78) into the editor's pattern model.
+       * @param {Uint8Array} data
+       * @returns {{ slot: { group: number, pattern: number, section: string }, pattern: Object }}
+       */
+      static decodePattern(data) {
+        if (!this.isTD3PatternDump(data)) {
+          throw new Error(
+            `Ungültiger TD-3 Pattern-Dump (erwartet ${this.PATTERN_DUMP_LENGTH} Bytes mit Header F0 00 20 32 00 01 0A 78, erhalten: ${data ? data.length : 0} Bytes).`
+          );
+        }
+
+        const slot = this.decodeSlot(data[0x08], data[0x09]);
+        const triplet = (data[0x6D] & 0x01) === 1;
+        const rawLength = ((data[0x6E] & 0x0F) << 4) | (data[0x6F] & 0x0F);
+        const length = Math.max(1, Math.min(16, rawLength || 16));
+
+        // Unpack bitmasks
+        const gateBits = this.unpackBitmask(data, 0x72); // true = Note, false = Tie
+        const restBits = this.unpackBitmask(data, 0x76); // true = Rest, false = Active
+
+        const steps = [];
+        for (let i = 0; i < 16; i++) {
+          const rawPitch = ((data[0x0C + i * 2] & 0x0F) << 4) | (data[0x0C + i * 2 + 1] & 0x0F);
+          const relative = rawPitch - this.BASE_NOTE_OFFSET;
+
+          // Map raw pitch into octave (-1, 0, +1) and semitone (0..11)
+          let octave = Math.floor(relative / 12);
+          let note = ((relative % 12) + 12) % 12;
+          if (octave < -1) { octave = -1; note = 0; }
+          if (octave > 1)  { octave = 1;  note = 11; }
+
+          const accent = (data[0x2C + i * 2 + 1] & 0x01) === 1;
+          const slide = (data[0x4C + i * 2 + 1] & 0x01) === 1;
+
+          // Priority: Rest overrides Tie/Note
+          let mode = 'note';
+          if (restBits[i]) {
+            mode = 'rest';
+          } else if (!gateBits[i]) {
+            mode = 'tie';
+          }
+
+          steps.push({ note, octave, mode, accent, slide });
+        }
+
+        return {
+          slot,
+          pattern: { length, triplet, steps }
+        };
+      }
+
+      /**
+       * Formats a Uint8Array / Array of bytes as an uppercase space-separated hex string.
+       */
+      static toHexString(bytes) {
+        return Array.from(bytes)
+          .map((b) => b.toString(16).toUpperCase().padStart(2, '0'))
+          .join(' ');
+      }
+    }
+
+    /* =========================================================================
+       2. AcidSynthEngine — WEB AUDIO API 303 MONOSYNTH & LOOKAHEAD SCHEDULER
+       ========================================================================= */
+    class AcidSynthEngine {
+      constructor(getPatternFn, onStepCallback) {
+        this.getPattern = getPatternFn;
+        this.onStep = onStepCallback;
+
+        this.ctx = null;
+        this.osc = null;
+        this.filter = null;
+        this.ampGain = null;
+        this.masterGain = null;
+
+        this.isPlaying = false;
+        this.bpm = 132;
+        this.waveform = 'sawtooth';
+        this.cutoff = 950;
+        this.resonance = 12.0;
+        this.envMod = 0.70;
+        this.decay = 0.24;
+        this.volume = 0.75;
+
+        this.currentStep = 0;
+        this.nextNoteTime = 0;
+        this.schedulerTimer = null;
+        this.lookaheadMs = 25;
+        this.scheduleAheadSec = 0.1;
+
+        this.lastFreq = this.noteToFreq(0, 0);
+        this.gateOpen = false;
+        this.prevStepHadSlide = false;
+      }
+
+      initAudio() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.osc = this.ctx.createOscillator();
+          this.osc.type = this.waveform;
+          this.osc.frequency.value = this.lastFreq;
+
+          this.filter = this.ctx.createBiquadFilter();
+          this.filter.type = 'lowpass';
+          this.filter.frequency.value = this.cutoff;
+          this.filter.Q.value = this.resonance;
+
+          this.ampGain = this.ctx.createGain();
+          this.ampGain.gain.value = 0.0001;
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.volume * 0.45;
+
+          this.osc.connect(this.filter);
+          this.filter.connect(this.ampGain);
+          this.ampGain.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          this.osc.start();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      noteToFreq(noteIndex, octave) {
+        // Base C2 = MIDI 36 (65.41 Hz) for authentic 303 bass register
+        const midiNote = 36 + (octave * 12) + noteIndex;
+        return 440 * Math.pow(2, (midiNote - 69) / 12);
+      }
+
+      setWaveform(wave) {
+        this.waveform = wave;
+        if (this.osc) this.osc.type = wave;
+      }
+
+      setParams({ bpm, cutoff, resonance, envMod, decay, volume }) {
+        if (bpm !== undefined) this.bpm = bpm;
+        if (cutoff !== undefined) {
+          this.cutoff = cutoff;
+          if (this.filter && !this.isPlaying) {
+            this.filter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.02);
+          }
+        }
+        if (resonance !== undefined) {
+          this.resonance = resonance;
+          if (this.filter) {
+            this.filter.Q.setTargetAtTime(resonance, this.ctx.currentTime, 0.02);
+          }
+        }
+        if (envMod !== undefined) this.envMod = envMod;
+        if (decay !== undefined) this.decay = decay;
+        if (volume !== undefined) {
+          this.volume = volume;
+          if (this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(volume * 0.45, this.ctx.currentTime, 0.02);
+          }
+        }
+      }
+
+      start() {
+        if (this.isPlaying) return;
+        this.initAudio();
+        this.isPlaying = true;
+        this.currentStep = 0;
+        this.gateOpen = false;
+        this.prevStepHadSlide = false;
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+
+        this.schedulerTimer = window.setInterval(() => this.scheduler(), this.lookaheadMs);
+      }
+
+      stop() {
+        if (!this.isPlaying) return;
+        this.isPlaying = false;
+        if (this.schedulerTimer) {
+          clearInterval(this.schedulerTimer);
+          this.schedulerTimer = null;
+        }
+        if (this.ctx && this.ampGain) {
+          const now = this.ctx.currentTime;
+          this.ampGain.gain.cancelScheduledValues(now);
+          this.ampGain.gain.setTargetAtTime(0.0001, now, 0.015);
+        }
+        this.gateOpen = false;
+        this.onStep(-1);
+      }
+
+      scheduler() {
+        while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadSec) {
+          this.scheduleStep(this.currentStep, this.nextNoteTime);
+          this.advanceStep();
+        }
+      }
+
+      advanceStep() {
+        const pattern = this.getPattern();
+        const stepsPerBeat = pattern.triplet ? 3 : 4;
+        const stepDuration = (60.0 / this.bpm) / stepsPerBeat;
+        this.nextNoteTime += stepDuration;
+        this.currentStep = (this.currentStep + 1) % pattern.length;
+      }
+
+      scheduleStep(stepIdx, time) {
+        const pattern = this.getPattern();
+        const step = pattern.steps[stepIdx];
+        const nextStep = pattern.steps[(stepIdx + 1) % pattern.length];
+        const stepsPerBeat = pattern.triplet ? 3 : 4;
+        const stepDuration = (60.0 / this.bpm) / stepsPerBeat;
+
+        // Visual playhead callback synced to AudioContext time
+        const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000);
+        window.setTimeout(() => {
+          if (this.isPlaying) this.onStep(stepIdx);
+        }, delayMs);
+
+        if (!step) return;
+
+        // Case 1: REST -> close gate immediately
+        if (step.mode === 'rest') {
+          this.ampGain.gain.cancelScheduledValues(time);
+          this.ampGain.gain.setTargetAtTime(0.0001, time, 0.012);
+          this.gateOpen = false;
+          this.prevStepHadSlide = false;
+          return;
+        }
+
+        // Case 2: TIE -> keep holding previous note if gate is open
+        if (step.mode === 'tie') {
+          if (this.gateOpen) {
+            const holdUntil = (nextStep && (nextStep.mode === 'tie' || step.slide))
+              ? time + stepDuration
+              : time + stepDuration * 0.72;
+            if (!(nextStep && (nextStep.mode === 'tie' || step.slide))) {
+              this.ampGain.gain.setTargetAtTime(0.0001, holdUntil, 0.012);
+              this.gateOpen = false;
+            }
+          }
+          this.prevStepHadSlide = step.slide;
+          return;
+        }
+
+        // Case 3: NOTE -> pitch + slide portamento + filter/amp envelope
+        const targetFreq = this.noteToFreq(step.note, step.octave);
+        this.osc.frequency.cancelScheduledValues(time);
+
+        if (this.prevStepHadSlide && this.gateOpen) {
+          // Classic 303 ~60ms exponential portamento glide without re-triggering amp
+          this.osc.frequency.setValueAtTime(this.lastFreq, time);
+          this.osc.frequency.exponentialRampToValueAtTime(targetFreq, time + 0.065);
+        } else {
+          this.osc.frequency.setValueAtTime(targetFreq, time);
+        }
+        this.lastFreq = targetFreq;
+
+        // Filter envelope (accent boosts peak cutoff & shortens snap)
+        const accentBoost = step.accent ? 1.55 : 1.0;
+        const baseCut = Math.max(80, this.cutoff);
+        const peakCut = Math.min(14000, baseCut + (this.envMod * 4200 * accentBoost));
+        const envDecay = step.accent ? Math.max(0.07, this.decay * 0.65) : this.decay;
+
+        if (!(this.prevStepHadSlide && this.gateOpen)) {
+          this.filter.frequency.cancelScheduledValues(time);
+          this.filter.frequency.setValueAtTime(baseCut, time);
+          this.filter.frequency.linearRampToValueAtTime(peakCut, time + 0.006);
+          this.filter.frequency.exponentialRampToValueAtTime(baseCut, time + envDecay);
+
+          // Amp envelope
+          const ampPeak = step.accent ? 1.0 : 0.72;
+          this.ampGain.gain.cancelScheduledValues(time);
+          this.ampGain.gain.setValueAtTime(0.0001, time);
+          this.ampGain.gain.linearRampToValueAtTime(ampPeak, time + 0.005);
+        }
+
+        // Determine if gate stays open into next step (Slide or next step is Tie)
+        const legatoIntoNext = step.slide || (nextStep && nextStep.mode === 'tie');
+        if (!legatoIntoNext) {
+          const gateOffTime = time + stepDuration * 0.58;
+          this.ampGain.gain.setTargetAtTime(0.0001, gateOffTime, 0.014);
+          this.gateOpen = false;
+        } else {
+          this.gateOpen = true;
+        }
+
+        this.prevStepHadSlide = step.slide;
+      }
+
+      /**
+       * Plays a short audition note when clicking piano keys or placing notes while stopped.
+       */
+      previewNote(noteIndex, octave) {
+        if (this.isPlaying) return;
+        this.initAudio();
+        const now = this.ctx.currentTime;
+        const freq = this.noteToFreq(noteIndex, octave);
+        const baseCut = Math.max(80, this.cutoff);
+        const peakCut = Math.min(12000, baseCut + (this.envMod * 3600));
+
+        this.osc.frequency.cancelScheduledValues(now);
+        this.osc.frequency.setValueAtTime(freq, now);
+        this.lastFreq = freq;
+
+        this.filter.frequency.cancelScheduledValues(now);
+        this.filter.frequency.setValueAtTime(baseCut, now);
+        this.filter.frequency.linearRampToValueAtTime(peakCut, now + 0.006);
+        this.filter.frequency.exponentialRampToValueAtTime(baseCut, now + Math.min(0.25, this.decay));
+
+        this.ampGain.gain.cancelScheduledValues(now);
+        this.ampGain.gain.setValueAtTime(0.0001, now);
+        this.ampGain.gain.linearRampToValueAtTime(0.65, now + 0.005);
+        this.ampGain.gain.setTargetAtTime(0.0001, now + 0.14, 0.02);
+      }
+    }
+
+    /* =========================================================================
+       3. APPLICATION STATE & DEFAULT PATTERN
+       ========================================================================= */
+    function createDefaultPattern() {
+      // Classic acid starter line so browser preview sounds great immediately
+      const preset = [
+        { note: 0,  octave: 0,  mode: 'note', accent: true,  slide: false }, // 1: C
+        { note: 0,  octave: 0,  mode: 'rest', accent: false, slide: false }, // 2: Rest
+        { note: 0,  octave: 1,  mode: 'note', accent: false, slide: true  }, // 3: C+1 Slide
+        { note: 10, octave: 0,  mode: 'note', accent: false, slide: false }, // 4: A#
+        { note: 0,  octave: 0,  mode: 'note', accent: true,  slide: false }, // 5: C Acc
+        { note: 3,  octave: 0,  mode: 'note', accent: false, slide: false }, // 6: D#
+        { note: 7,  octave: 0,  mode: 'note', accent: false, slide: true  }, // 7: G Slide
+        { note: 5,  octave: 0,  mode: 'note', accent: false, slide: false }, // 8: F
+        { note: 0,  octave: 0,  mode: 'note', accent: false, slide: false }, // 9: C
+        { note: 0,  octave: 0,  mode: 'tie',  accent: false, slide: false }, // 10: Tie
+        { note: 7,  octave: -1, mode: 'note', accent: true,  slide: false }, // 11: G-1 Acc
+        { note: 10, octave: -1, mode: 'note', accent: false, slide: true  }, // 12: A#-1 Slide
+        { note: 0,  octave: 0,  mode: 'note', accent: true,  slide: false }, // 13: C Acc
+        { note: 3,  octave: 0,  mode: 'note', accent: false, slide: false }, // 14: D#
+        { note: 5,  octave: 0,  mode: 'note', accent: false, slide: true  }, // 15: F Slide
+        { note: 7,  octave: 0,  mode: 'note', accent: true,  slide: false }  // 16: G Acc
+      ];
+      return {
+        length: 16,
+        triplet: false,
+        steps: preset
+      };
+    }
+
+    function createEmptyPattern() {
+      return {
+        length: 16,
+        triplet: false,
+        steps: Array.from({ length: 16 }, () => ({
+          note: 0,
+          octave: 0,
+          mode: 'note',
+          accent: false,
+          slide: false
+        }))
+      };
+    }
+
+    const appState = {
+      pattern: createDefaultPattern(),
+      midiAccess: null,
+      selectedInput: null,
+      selectedOutput: null,
+      awaitingDumpTimeout: null,
+      logEntries: [],
+      activePlayStep: -1,
+      pianoTool: 'draw',
+      pianoDrag: null
+    };
+
+    /* =========================================================================
+       4. DOM REFERENCES
+       ========================================================================= */
+    const els = {
+      midiLed: document.getElementById('midiLed'),
+      midiStatusText: document.getElementById('midiStatusText'),
+      midiInputSelect: document.getElementById('midiInputSelect'),
+      midiOutputSelect: document.getElementById('midiOutputSelect'),
+      refreshMidiBtn: document.getElementById('refreshMidiBtn'),
+      midiErrorBanner: document.getElementById('midiErrorBanner'),
+      midiErrorContent: document.getElementById('midiErrorContent'),
+
+      slotGroup: document.getElementById('slotGroup'),
+      slotPattern: document.getElementById('slotPattern'),
+      slotSection: document.getElementById('slotSection'),
+      sendToTd3Btn: document.getElementById('sendToTd3Btn'),
+      loadFromTd3Btn: document.getElementById('loadFromTd3Btn'),
+
+      waveSawBtn: document.getElementById('waveSawBtn'),
+      waveSquareBtn: document.getElementById('waveSquareBtn'),
+      playStopBtn: document.getElementById('playStopBtn'),
+      bpmSlider: document.getElementById('bpmSlider'),
+      bpmInput: document.getElementById('bpmInput'),
+      currentStepReadout: document.getElementById('currentStepReadout'),
+      cutoffSlider: document.getElementById('cutoffSlider'),
+      cutoffVal: document.getElementById('cutoffVal'),
+      resoSlider: document.getElementById('resoSlider'),
+      resoVal: document.getElementById('resoVal'),
+      envModSlider: document.getElementById('envModSlider'),
+      envModVal: document.getElementById('envModVal'),
+      decaySlider: document.getElementById('decaySlider'),
+      decayVal: document.getElementById('decayVal'),
+      volSlider: document.getElementById('volSlider'),
+      volVal: document.getElementById('volVal'),
+
+      patternLengthSelect: document.getElementById('patternLengthSelect'),
+      tripletToggleBtn: document.getElementById('tripletToggleBtn'),
+      randomizeBtn: document.getElementById('randomizeBtn'),
+      clearPatternBtn: document.getElementById('clearPatternBtn'),
+      exportJsonBtn: document.getElementById('exportJsonBtn'),
+      importJsonBtn: document.getElementById('importJsonBtn'),
+      importJsonFile: document.getElementById('importJsonFile'),
+      stepGrid: document.getElementById('stepGrid'),
+      pianoRollGrid: document.getElementById('pianoRollGrid'),
+      pianoRollPanel: document.getElementById('pianoRollPanel'),
+
+      debugPanel: document.getElementById('debugPanel'),
+      debugHeader: document.getElementById('debugHeader'),
+      debugCountBadge: document.getElementById('debugCountBadge'),
+      debugLog: document.getElementById('debugLog'),
+      testLoopbackBtn: document.getElementById('testLoopbackBtn'),
+      copyLogBtn: document.getElementById('copyLogBtn'),
+      clearLogBtn: document.getElementById('clearLogBtn'),
+
+      toast: document.getElementById('toast')
+    };
+
+    /* =========================================================================
+       5. TOAST & DEBUG CONSOLE LOGGING
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      els.toast.textContent = message;
+      els.toast.className = `toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove('show');
+      }, 3200);
+    }
+
+    function addDebugLog(type, summary, bytes = null) {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const hexStr = bytes ? TD3SysExHandler.toHexString(bytes) : '';
+
+      appState.logEntries.push({ timeStr, type, summary, hexStr });
+      if (appState.logEntries.length > 100) {
+        appState.logEntries.shift();
+      }
+
+      const entryEl = document.createElement('div');
+      entryEl.className = 'log-entry';
+      entryEl.innerHTML =
+        `<span class="log-time">[${timeStr}]</span>` +
+        `<span class="log-tag ${type}">${type.toUpperCase()}</span>` +
+        `<span>${escapeHtml(summary)}</span>` +
+        (hexStr ? `<span class="log-hex">${hexStr}</span>` : '');
+
+      els.debugLog.appendChild(entryEl);
+      els.debugLog.scrollTop = els.debugLog.scrollHeight;
+      els.debugCountBadge.textContent = `${appState.logEntries.length} Einträge`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /* =========================================================================
+       6. WEB MIDI API INITIALIZATION & SECURITY CHECKS
+       ========================================================================= */
+    function showMidiBanner(title, htmlBody, isWarning = false) {
+      els.midiErrorBanner.className = `alert-banner visible${isWarning ? ' warning' : ''}`;
+      els.midiErrorContent.innerHTML = `<strong>${title}</strong><div>${htmlBody}</div>`;
+    }
+
+    function hideMidiBanner() {
+      els.midiErrorBanner.className = 'alert-banner';
+    }
+
+    function setMidiStatus(state, text) {
+      els.midiLed.className = `led ${state}`;
+      els.midiStatusText.textContent = text;
+    }
+
+    function flashMidiActivity() {
+      const prevClass = els.midiLed.className;
+      els.midiLed.className = 'led activity';
+      setTimeout(() => {
+        els.midiLed.className = prevClass;
+      }, 220);
+    }
+
+    async function initWebMIDI() {
+      // Check 1: Secure context (file:// blocks SysEx in Chromium)
+      if (window.location.protocol === 'file:' || !window.isSecureContext) {
+        setMidiStatus('error', 'Unsicherer Kontext');
+        showMidiBanner(
+          'Web MIDI SysEx erfordert HTTPS oder localhost',
+          'Diese Datei wurde über <code>file://</code> oder eine unsichere Verbindung geöffnet. ' +
+          'Browser blockieren aus Sicherheitsgründen den SysEx-Zugriff. ' +
+          '<strong>Lösung:</strong> Starte einen lokalen Webserver im Projektordner, z. B. mit ' +
+          '<code>python -m http.server 8080</code> oder <code>npx serve</code> und öffne ' +
+          '<code>http://localhost:8080</code>. Die Browser-Audio-Vorschau funktioniert auch ohne MIDI.',
+          true
+        );
+        addDebugLog('err', 'Unsicherer Kontext erkannt (file://). Web MIDI SysEx nicht verfügbar.');
+        return;
+      }
+
+      // Check 2: Browser Web MIDI support
+      if (!navigator.requestMIDIAccess) {
+        setMidiStatus('error', 'Nicht unterstützt');
+        showMidiBanner(
+          'Web MIDI API wird von diesem Browser nicht unterstützt',
+          'Firefox (ohne Add-on) und Safari unterstützen Web MIDI / SysEx nicht nativ. ' +
+          '<strong>Lösung:</strong> Öffne diese App in <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, ' +
+          '<strong>Brave</strong> oder <strong>Opera</strong>. Die Audio-Vorschau und der JSON-Export funktionieren weiterhin.'
+        );
+        addDebugLog('err', 'navigator.requestMIDIAccess() nicht vorhanden.');
+        return;
+      }
+
+      try {
+        setMidiStatus('ready', 'Verbinde…');
+        const access = await navigator.requestMIDIAccess({ sysex: true });
+        appState.midiAccess = access;
+        hideMidiBanner();
+
+        access.onstatechange = () => {
+          populateMidiDevices();
+        };
+
+        populateMidiDevices();
+        addDebugLog('info', 'Web MIDI API (inkl. SysEx) erfolgreich initialisiert.');
+      } catch (err) {
+        setMidiStatus('error', 'Zugriff verweigert');
+        showMidiBanner(
+          'MIDI/SysEx-Zugriff fehlgeschlagen',
+          `Fehler: <code>${escapeHtml(err.message || String(err))}</code><br>` +
+          '<strong>Lösung:</strong> Erlaube den Zugriff auf MIDI-Geräte und SysEx in den Browser-Berechtigungen ' +
+          '(Schloss-Symbol links in der Adressleiste) und klicke anschließend auf <strong>Refresh Devices</strong>.'
+        );
+        addDebugLog('err', `requestMIDIAccess({ sysex: true }) fehlgeschlagen: ${err.message}`);
+      }
+    }
+
+    function populateMidiDevices() {
+      if (!appState.midiAccess) return;
+
+      const prevInId = els.midiInputSelect.value;
+      const prevOutId = els.midiOutputSelect.value;
+
+      const inputs = Array.from(appState.midiAccess.inputs.values());
+      const outputs = Array.from(appState.midiAccess.outputs.values());
+
+      els.midiInputSelect.innerHTML = '<option value="">— MIDI Input wählen —</option>';
+      inputs.forEach((input) => {
+        const opt = document.createElement('option');
+        opt.value = input.id;
+        opt.textContent = input.name || `MIDI In (${input.id})`;
+        els.midiInputSelect.appendChild(opt);
+      });
+
+      els.midiOutputSelect.innerHTML = '<option value="">— MIDI Output wählen —</option>';
+      outputs.forEach((output) => {
+        const opt = document.createElement('option');
+        opt.value = output.id;
+        opt.textContent = output.name || `MIDI Out (${output.id})`;
+        els.midiOutputSelect.appendChild(opt);
+      });
+
+      // Restore previous selection or auto-select Behringer TD-3 if present
+      const td3In = inputs.find((d) => /td-?3/i.test(d.name || ''));
+      const td3Out = outputs.find((d) => /td-?3/i.test(d.name || ''));
+
+      if (inputs.some((d) => d.id === prevInId)) {
+        els.midiInputSelect.value = prevInId;
+      } else if (td3In) {
+        els.midiInputSelect.value = td3In.id;
+      }
+
+      if (outputs.some((d) => d.id === prevOutId)) {
+        els.midiOutputSelect.value = prevOutId;
+      } else if (td3Out) {
+        els.midiOutputSelect.value = td3Out.id;
+      }
+
+      bindSelectedMidiPorts();
+    }
+
+    function bindSelectedMidiPorts() {
+      if (!appState.midiAccess) return;
+
+      // Detach old listener
+      if (appState.selectedInput) {
+        appState.selectedInput.onmidimessage = null;
+      }
+
+      const inId = els.midiInputSelect.value;
+      const outId = els.midiOutputSelect.value;
+
+      appState.selectedInput = inId ? appState.midiAccess.inputs.get(inId) || null : null;
+      appState.selectedOutput = outId ? appState.midiAccess.outputs.get(outId) || null : null;
+
+      if (appState.selectedInput) {
+        appState.selectedInput.onmidimessage = handleMidiMessage;
+      }
+
+      if (appState.selectedInput && appState.selectedOutput) {
+        setMidiStatus('connected', 'Verbunden');
+      } else if (appState.selectedInput || appState.selectedOutput) {
+        setMidiStatus('ready', 'Teilweise aktiv');
+      } else {
+        setMidiStatus('ready', 'Bereit (kein Port)');
+      }
+    }
+
+    function handleMidiMessage(event) {
+      const data = event.data;
+      if (!data || data.length === 0) return;
+
+      // Only handle SysEx messages (start with 0xF0)
+      if (data[0] !== 0xF0) return;
+
+      flashMidiActivity();
+      addDebugLog('rx', `SysEx empfangen (${data.length} Bytes)`, data);
+
+      if (TD3SysExHandler.isTD3PatternDump(data)) {
+        try {
+          if (appState.awaitingDumpTimeout) {
+            clearTimeout(appState.awaitingDumpTimeout);
+            appState.awaitingDumpTimeout = null;
+          }
+
+          const decoded = TD3SysExHandler.decodePattern(data);
+          appState.pattern = decoded.pattern;
+
+          // Sync slot selectors to received slot
+          els.slotGroup.value = String(decoded.slot.group);
+          els.slotPattern.value = String(decoded.slot.pattern);
+          els.slotSection.value = decoded.slot.section;
+
+          renderSequencer();
+          const slotLabel = `Group ${decoded.slot.group + 1} / Pattern ${decoded.slot.pattern + 1}${decoded.slot.section}`;
+          addDebugLog('info', `TD-3 Pattern erfolgreich dekodiert (${slotLabel}, ${decoded.pattern.length} Steps, Triplet: ${decoded.pattern.triplet ? 'On' : 'Off'}).`);
+          showToast(`Pattern von TD-3 geladen (${slotLabel})`, 'success');
+        } catch (err) {
+          addDebugLog('err', `Dekodierungsfehler: ${err.message}`);
+          showToast(`SysEx-Fehler: ${err.message}`, 'error');
+        }
+      }
+    }
+
+    function sendPatternToTD3() {
+      if (!appState.selectedOutput) {
+        showToast('Bitte zuerst einen MIDI-Output (TD-3) auswählen.', 'error');
+        return;
+      }
+
+      const group = Number(els.slotGroup.value);
+      const patternIdx = Number(els.slotPattern.value);
+      const section = els.slotSection.value;
+
+      try {
+        const sysex = TD3SysExHandler.encodePattern(appState.pattern, group, patternIdx, section);
+        appState.selectedOutput.send(sysex);
+        flashMidiActivity();
+
+        const slotLabel = `Group ${group + 1} / Pattern ${patternIdx + 1}${section}`;
+        addDebugLog('tx', `Pattern an TD-3 gesendet → ${slotLabel} (${sysex.length} Bytes)`, sysex);
+        showToast(`Pattern an TD-3 gesendet (${slotLabel})`, 'success');
+      } catch (err) {
+        addDebugLog('err', `Senden fehlgeschlagen: ${err.message}`);
+        showToast(`Senden fehlgeschlagen: ${err.message}`, 'error');
+      }
+    }
+
+    function requestPatternFromTD3() {
+      if (!appState.selectedOutput || !appState.selectedInput) {
+        showToast('Für den Empfang müssen MIDI-Input UND MIDI-Output (TD-3) gewählt sein.', 'error');
+        return;
+      }
+
+      const group = Number(els.slotGroup.value);
+      const patternIdx = Number(els.slotPattern.value);
+      const section = els.slotSection.value;
+
+      try {
+        const req = TD3SysExHandler.buildPatternRequest(group, patternIdx, section);
+        appState.selectedOutput.send(req);
+        flashMidiActivity();
+
+        const slotLabel = `Group ${group + 1} / Pattern ${patternIdx + 1}${section}`;
+        addDebugLog('tx', `Pattern-Dump-Request an TD-3 → ${slotLabel} (${req.length} Bytes)`, req);
+        showToast(`Warte auf TD-3 Dump (${slotLabel})…`, 'info');
+
+        if (appState.awaitingDumpTimeout) {
+          clearTimeout(appState.awaitingDumpTimeout);
+        }
+        appState.awaitingDumpTimeout = setTimeout(() => {
+          appState.awaitingDumpTimeout = null;
+          addDebugLog('err', 'Timeout: Keine SysEx-Antwort von der TD-3 erhalten (USB-Sync-Modus aktiv & Sequencer gestoppt?).');
+          showToast('Keine Antwort von TD-3 (Timeout). Prüfe USB-Verbindung & Sync-Modus.', 'error');
+        }, 3000);
+      } catch (err) {
+        addDebugLog('err', `Request fehlgeschlagen: ${err.message}`);
+        showToast(`Request fehlgeschlagen: ${err.message}`, 'error');
+      }
+    }
+
+    /* =========================================================================
+       7. MUSICAL ACID RANDOMIZER
+       ========================================================================= */
+    function randomizeAcidPattern() {
+      // Classic Acid scales (semitones from root)
+      const scales = [
+        [0, 3, 5, 7, 10],       // Minor Pentatonic
+        [0, 1, 3, 5, 7, 8, 10], // Phrygian (Dark Acid)
+        [0, 2, 3, 5, 7, 9, 10], // Dorian
+        [0, 3, 5, 6, 7, 10]     // Blues / Acid
+      ];
+      const scale = scales[Math.floor(Math.random() * scales.length)];
+      const root = Math.floor(Math.random() * 12);
+      const len = appState.pattern.length;
+
+      const steps = [];
+      for (let i = 0; i < 16; i++) {
+        const isDownbeat = (i % 4 === 0);
+        let mode = 'note';
+        if (!isDownbeat) {
+          const r = Math.random();
+          if (r < 0.18) mode = 'rest';
+          else if (r < 0.30) mode = 'tie';
+        }
+
+        // Anchor root on step 0 and often on downbeats
+        const degree = (i === 0 || (isDownbeat && Math.random() < 0.55))
+          ? 0
+          : scale[Math.floor(Math.random() * scale.length)];
+        const note = (root + degree) % 12;
+
+        // Octave distribution: mostly 0, occasional -1 or +1 jumps
+        const octRand = Math.random();
+        let octave = 0;
+        if (octRand < 0.20) octave = -1;
+        else if (octRand > 0.78) octave = 1;
+
+        const accent = mode === 'note' && (isDownbeat ? Math.random() < 0.45 : Math.random() < 0.22);
+        const slide = mode === 'note' && Math.random() < 0.24;
+
+        steps.push({ note, octave, mode, accent, slide });
+      }
+
+      appState.pattern = {
+        length: len,
+        triplet: appState.pattern.triplet,
+        steps
+      };
+
+      renderSequencer();
+      showToast(`Neue Acid-Bassline generiert (Root: ${NOTE_NAMES[root]})`, 'info');
+    }
+
+    /* =========================================================================
+       8. JSON EXPORT / IMPORT
+       ========================================================================= */
+    function exportPatternJson() {
+      const payload = {
+        format: 'td3-pattern-editor-v1',
+        exportedAt: new Date().toISOString(),
+        slot: {
+          group: Number(els.slotGroup.value) + 1,
+          pattern: Number(els.slotPattern.value) + 1,
+          section: els.slotSection.value
+        },
+        bpm: Number(els.bpmInput.value) || 132,
+        pattern: appState.pattern
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `td3-pattern-G${payload.slot.group}-P${payload.slot.pattern}${payload.slot.section}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Pattern als JSON exportiert.', 'success');
+    }
+
+    function importPatternJson(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const pat = parsed.pattern || parsed;
+          if (!pat || !Array.isArray(pat.steps) || pat.steps.length < 1) {
+            throw new Error('Ungültige Pattern-Struktur in JSON-Datei.');
+          }
+
+          const normalizedSteps = Array.from({ length: 16 }, (_, idx) => {
+            const s = pat.steps[idx] || {};
+            const note = Number.isInteger(s.note) ? Math.max(0, Math.min(11, s.note)) : 0;
+            const octave = [-1, 0, 1].includes(s.octave) ? s.octave : 0;
+            const mode = ['note', 'tie', 'rest'].includes(s.mode) ? s.mode : 'note';
+            return {
+              note,
+              octave,
+              mode,
+              accent: Boolean(s.accent),
+              slide: Boolean(s.slide)
+            };
+          });
+
+          appState.pattern = {
+            length: Math.max(1, Math.min(16, Number(pat.length) || 16)),
+            triplet: Boolean(pat.triplet),
+            steps: normalizedSteps
+          };
+
+          if (parsed.bpm) {
+            updateBpm(parsed.bpm);
+          }
+
+          renderSequencer();
+          showToast(`Pattern "${file.name}" erfolgreich importiert.`, 'success');
+        } catch (err) {
+          showToast(`JSON-Import fehlgeschlagen: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       9. SEQUENCER UI RENDERING
+       ========================================================================= */
+    function initLengthDropdown() {
+      els.patternLengthSelect.innerHTML = '';
+      for (let i = 1; i <= 16; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = String(i);
+        els.patternLengthSelect.appendChild(opt);
+      }
+    }
+
+    function renderSequencer() {
+      const { length, triplet, steps } = appState.pattern;
+
+      // Sync global controls
+      els.patternLengthSelect.value = String(length);
+      els.tripletToggleBtn.classList.toggle('active', triplet);
+      els.tripletToggleBtn.setAttribute('aria-pressed', String(triplet));
+
+      // Build 16 step cards
+      els.stepGrid.innerHTML = '';
+      steps.forEach((step, idx) => {
+        const card = document.createElement('div');
+        card.className = 'step-card';
+        card.dataset.step = String(idx);
+        if (idx % 4 === 0) card.classList.add('beat-start');
+        if (idx >= length) card.classList.add('beyond-length');
+        if (step.mode === 'rest') card.classList.add('mode-rest');
+        if (step.mode === 'tie') card.classList.add('mode-tie');
+        if (idx === appState.activePlayStep) card.classList.add('is-playing');
+
+        // Pitch visual bar percentage (0..35 semitones across 3 octaves)
+        const pitchPercent = Math.round((((step.octave + 1) * 12 + step.note) / 35) * 100);
+
+        const noteOptions = NOTE_NAMES.map(
+          (name, nIdx) => `<option value="${nIdx}"${nIdx === step.note ? ' selected' : ''}>${name}</option>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="step-header">
+            <span class="step-num">${String(idx + 1).padStart(2, '0')}</span>
+            <span class="step-play-led"></span>
+          </div>
+
+          <div class="step-pitch-area">
+            <div class="pitch-meter">
+              <div class="pitch-meter-fill" style="width: ${Math.max(8, pitchPercent)}%;"></div>
+            </div>
+
+            <select class="step-note-select" data-action="note" aria-label="Step ${idx + 1} Note">
+              ${noteOptions}
+            </select>
+
+            <div class="oct-group" role="group" aria-label="Step ${idx + 1} Oktave">
+              <button type="button" class="oct-btn${step.octave === -1 ? ' active' : ''}" data-action="octave" data-val="-1">-1</button>
+              <button type="button" class="oct-btn${step.octave === 0 ? ' active' : ''}" data-action="octave" data-val="0">0</button>
+              <button type="button" class="oct-btn${step.octave === 1 ? ' active' : ''}" data-action="octave" data-val="1">+1</button>
+            </div>
+          </div>
+
+          <div class="gate-group" role="group" aria-label="Step ${idx + 1} Modus">
+            <button type="button" class="gate-btn${step.mode === 'note' ? ' active-note' : ''}" data-action="mode" data-val="note">Note</button>
+            <button type="button" class="gate-btn${step.mode === 'tie' ? ' active-tie' : ''}" data-action="mode" data-val="tie">Tie</button>
+            <button type="button" class="gate-btn${step.mode === 'rest' ? ' active-rest' : ''}" data-action="mode" data-val="rest">Rest</button>
+          </div>
+
+          <button type="button" class="mod-btn${step.accent ? ' accent-on' : ''}" data-action="accent" aria-pressed="${step.accent}">
+            <span>Accent</span>
+            <span class="mod-led"></span>
+          </button>
+
+          <button type="button" class="mod-btn${step.slide ? ' slide-on' : ''}" data-action="slide" aria-pressed="${step.slide}">
+            <span>Slide</span>
+            <span class="mod-led"></span>
+          </button>
+        `;
+
+        els.stepGrid.appendChild(card);
+      });
+
+      renderPianoRoll();
+    }
+
+    /* =========================================================================
+       9B. PIANO ROLL RENDERING & INTERACTIVE EDITING
+       ========================================================================= */
+    const BLACK_NOTE_INDICES = new Set([1, 3, 6, 8, 10]); // C#, D#, F#, G#, A#
+
+    function stepToPitchIndex(note, octave) {
+      // 0 = C1 (oct -1, note 0) .. 35 = B3 (oct +1, note 11)
+      return (octave + 1) * 12 + note;
+    }
+
+    function pitchIndexToNoteOctave(pitchIdx) {
+      const clamped = Math.max(0, Math.min(35, pitchIdx));
+      return {
+        octave: Math.floor(clamped / 12) - 1,
+        note: clamped % 12
+      };
+    }
+
+    function getResolvedStepPitches(steps) {
+      // Resolves which pitch each step displays (Tie inherits the last active Note's pitch)
+      let lastPitch = stepToPitchIndex(0, 0);
+      return steps.map((step) => {
+        if (step.mode === 'note') {
+          lastPitch = stepToPitchIndex(step.note, step.octave);
+          return lastPitch;
+        }
+        if (step.mode === 'tie') {
+          return lastPitch;
+        }
+        return -1; // rest
+      });
+    }
+
+    function renderPianoRoll() {
+      const { length, steps } = appState.pattern;
+      const resolvedPitches = getResolvedStepPitches(steps);
+      const activePlayPitch = (appState.activePlayStep >= 0 && appState.activePlayStep < length)
+        ? resolvedPitches[appState.activePlayStep]
+        : -1;
+
+      const frag = document.createDocumentFragment();
+
+      // 1. Top Step Number Header Row
+      const headerRow = document.createElement('div');
+      headerRow.className = 'piano-header-row';
+      let headerHtml = '<div class="piano-corner">KEY</div>';
+      for (let s = 0; s < 16; s++) {
+        const cls = ['piano-step-hdr'];
+        if (s % 4 === 0) cls.push('beat-start');
+        if (s >= length) cls.push('beyond-length');
+        if (s === appState.activePlayStep) cls.push('is-playing');
+        headerHtml += `<div class="${cls.join(' ')}" data-pr-hdr="${s}">${s + 1}</div>`;
+      }
+      headerRow.innerHTML = headerHtml;
+      frag.appendChild(headerRow);
+
+      // 2. 36 Semitone Rows (Top: B3 = 35 -> Bottom: C1 = 0)
+      for (let pitch = 35; pitch >= 0; pitch--) {
+        const { note, octave } = pitchIndexToNoteOctave(pitch);
+        const isBlack = BLACK_NOTE_INDICES.has(note);
+        const displayOct = octave + 2; // -1 -> 1 (C1), 0 -> 2 (C2), +1 -> 3 (C3)
+        const keyLabel = (note === 0) ? `C${displayOct}` : '';
+
+        const row = document.createElement('div');
+        row.className = 'piano-row' + (note === 0 && pitch > 0 ? ' octave-bottom' : '');
+
+        // Left Piano Key
+        const keyCls = ['piano-key', isBlack ? 'key-black' : 'key-white'];
+        if (pitch === activePlayPitch) keyCls.push('key-active');
+
+        let rowHtml = `<div class="${keyCls.join(' ')}" data-pr-key="${pitch}" title="${NOTE_NAMES[note]}${displayOct}">${keyLabel}</div>`;
+
+        // 16 Step Columns
+        for (let s = 0; s < 16; s++) {
+          const step = steps[s];
+          const nextStep = steps[(s + 1) % length];
+          const cellCls = ['piano-cell'];
+          if (isBlack) cellCls.push('row-black');
+          if (s % 4 === 0) cellCls.push('beat-start');
+          if (s >= length) cellCls.push('beyond-length');
+          if (s === appState.activePlayStep) cellCls.push('col-playing');
+
+          let barHtml = '';
+          if (resolvedPitches[s] === pitch) {
+            const barCls = ['pr-note-bar'];
+            const legatoNext = step.slide || (s + 1 < length && nextStep && nextStep.mode === 'tie');
+            if (legatoNext) barCls.push('full-width');
+
+            if (step.mode === 'tie') {
+              barCls.push('is-tie');
+            } else {
+              if (step.accent) barCls.push('is-accent');
+              if (step.slide) barCls.push('is-slide');
+            }
+            barHtml = `<div class="${barCls.join(' ')}"></div>`;
+          }
+
+          rowHtml += `<div class="${cellCls.join(' ')}" data-pr-step="${s}" data-pr-pitch="${pitch}">${barHtml}</div>`;
+        }
+
+        row.innerHTML = rowHtml;
+        frag.appendChild(row);
+      }
+
+      els.pianoRollGrid.innerHTML = '';
+      els.pianoRollGrid.appendChild(frag);
+    }
+
+    function updatePlayheadUI(stepIdx) {
+      appState.activePlayStep = stepIdx;
+      els.currentStepReadout.textContent = stepIdx >= 0 ? String(stepIdx + 1).padStart(2, '0') : '--';
+
+      // Update 16-Step Sequencer Cards
+      const cards = els.stepGrid.children;
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle('is-playing', i === stepIdx);
+      }
+
+      // Lightweight Piano Roll playhead update (headers, column tint, active piano key)
+      const hdrs = els.pianoRollGrid.querySelectorAll('.piano-step-hdr');
+      hdrs.forEach((h, i) => h.classList.toggle('is-playing', i === stepIdx));
+
+      const prevCols = els.pianoRollGrid.querySelectorAll('.piano-cell.col-playing');
+      prevCols.forEach((c) => c.classList.remove('col-playing'));
+      if (stepIdx >= 0) {
+        const activeCols = els.pianoRollGrid.querySelectorAll(`.piano-cell[data-pr-step="${stepIdx}"]`);
+        activeCols.forEach((c) => c.classList.add('col-playing'));
+      }
+
+      const prevKeys = els.pianoRollGrid.querySelectorAll('.piano-key.key-active');
+      prevKeys.forEach((k) => k.classList.remove('key-active'));
+      if (stepIdx >= 0 && stepIdx < appState.pattern.length) {
+        const resolved = getResolvedStepPitches(appState.pattern.steps);
+        const p = resolved[stepIdx];
+        if (p >= 0) {
+          const keyEl = els.pianoRollGrid.querySelector(`.piano-key[data-pr-key="${p}"]`);
+          if (keyEl) keyEl.classList.add('key-active');
+        }
+      }
+    }
+
+    /* =========================================================================
+       10. SYNTH ENGINE INSTANCE & EVENT WIRING
+       ========================================================================= */
+    const synth = new AcidSynthEngine(
+      () => appState.pattern,
+      (stepIdx) => updatePlayheadUI(stepIdx)
+    );
+
+    function updateBpm(val) {
+      const clamped = Math.max(40, Math.min(240, Number(val) || 132));
+      els.bpmSlider.value = String(clamped);
+      els.bpmInput.value = String(clamped);
+      synth.setParams({ bpm: clamped });
+    }
+
+    // Sequencer Grid Delegated Events
+    els.stepGrid.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target.dataset.action === 'note') {
+        const card = target.closest('.step-card');
+        const idx = Number(card.dataset.step);
+        appState.pattern.steps[idx].note = Number(target.value);
+        renderSequencer();
+      }
+    });
+
+    els.stepGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const card = btn.closest('.step-card');
+      const idx = Number(card.dataset.step);
+      const step = appState.pattern.steps[idx];
+      const action = btn.dataset.action;
+
+      if (action === 'octave') {
+        step.octave = Number(btn.dataset.val);
+      } else if (action === 'mode') {
+        step.mode = btn.dataset.val;
+      } else if (action === 'accent') {
+        step.accent = !step.accent;
+      } else if (action === 'slide') {
+        step.slide = !step.slide;
+      }
+      renderSequencer();
+    });
+
+    // Piano Roll Tool Selector
+    els.pianoRollPanel.addEventListener('click', (e) => {
+      const toolBtn = e.target.closest('button[data-pr-tool]');
+      if (!toolBtn) return;
+      appState.pianoTool = toolBtn.dataset.prTool;
+      els.pianoRollPanel.querySelectorAll('button[data-pr-tool]').forEach((b) => {
+        b.classList.toggle('active', b === toolBtn);
+      });
+    });
+
+    // Piano Roll Mouse / Drag Editing & Piano Key Audition
+    els.pianoRollGrid.addEventListener('mousedown', (e) => {
+      // 1. Piano key click -> audition sound
+      const keyEl = e.target.closest('.piano-key[data-pr-key]');
+      if (keyEl) {
+        const pitch = Number(keyEl.dataset.prKey);
+        const { note, octave } = pitchIndexToNoteOctave(pitch);
+        synth.previewNote(note, octave);
+        keyEl.classList.add('key-active');
+        setTimeout(() => keyEl.classList.remove('key-active'), 180);
+        return;
+      }
+
+      // 2. Grid cell click
+      const cell = e.target.closest('.piano-cell[data-pr-step]');
+      if (!cell) return;
+      e.preventDefault();
+
+      const stepIdx = Number(cell.dataset.prStep);
+      const pitch = Number(cell.dataset.prPitch);
+      const step = appState.pattern.steps[stepIdx];
+      const { note, octave } = pitchIndexToNoteOctave(pitch);
+
+      // Right-click: cycle Normal -> Accent -> Slide -> Accent+Slide -> Normal
+      if (e.button === 2) {
+        if (step.mode === 'rest') {
+          step.mode = 'note';
+          step.note = note;
+          step.octave = octave;
+        } else if (!step.accent && !step.slide) {
+          step.accent = true;
+        } else if (step.accent && !step.slide) {
+          step.accent = false;
+          step.slide = true;
+        } else if (!step.accent && step.slide) {
+          step.accent = true;
+          step.slide = true;
+        } else {
+          step.accent = false;
+          step.slide = false;
+        }
+        renderSequencer();
+        return;
+      }
+
+      if (e.button !== 0) return;
+
+      // Tool modes
+      if (appState.pianoTool === 'accent') {
+        if (step.mode === 'rest') {
+          step.mode = 'note';
+          step.note = note;
+          step.octave = octave;
+          step.accent = true;
+        } else {
+          step.accent = !step.accent;
+        }
+        renderSequencer();
+        return;
+      }
+
+      if (appState.pianoTool === 'slide') {
+        if (step.mode === 'rest') {
+          step.mode = 'note';
+          step.note = note;
+          step.octave = octave;
+          step.slide = true;
+        } else {
+          step.slide = !step.slide;
+        }
+        renderSequencer();
+        return;
+      }
+
+      if (appState.pianoTool === 'tie') {
+        step.mode = (step.mode === 'tie') ? 'note' : 'tie';
+        renderSequencer();
+        return;
+      }
+
+      // Default 'draw' tool:
+      // Clicking the already active note at this exact pitch toggles it to Rest;
+      // otherwise places a Note at this pitch and enables drag (vertical pitch / horizontal tie).
+      const currentPitch = stepToPitchIndex(step.note, step.octave);
+      if (step.mode === 'note' && currentPitch === pitch) {
+        step.mode = 'rest';
+        appState.pianoDrag = null;
+      } else {
+        step.mode = 'note';
+        step.note = note;
+        step.octave = octave;
+        synth.previewNote(note, octave);
+        appState.pianoDrag = { startStep: stepIdx, lastStep: stepIdx, lastPitch: pitch };
+      }
+      renderSequencer();
+    });
+
+    els.pianoRollGrid.addEventListener('mousemove', (e) => {
+      if (!appState.pianoDrag) return;
+      const cell = e.target.closest('.piano-cell[data-pr-step]');
+      if (!cell) return;
+
+      const stepIdx = Number(cell.dataset.prStep);
+      const pitch = Number(cell.dataset.prPitch);
+      const drag = appState.pianoDrag;
+
+      // Dragging vertically within the start step changes pitch live
+      if (stepIdx === drag.startStep && pitch !== drag.lastPitch) {
+        const { note, octave } = pitchIndexToNoteOctave(pitch);
+        const step = appState.pattern.steps[stepIdx];
+        step.mode = 'note';
+        step.note = note;
+        step.octave = octave;
+        drag.lastPitch = pitch;
+        synth.previewNote(note, octave);
+        renderSequencer();
+      }
+      // Dragging horizontally to the right extends the note with Tie steps
+      else if (stepIdx > drag.lastStep) {
+        for (let s = drag.lastStep + 1; s <= stepIdx; s++) {
+          appState.pattern.steps[s].mode = 'tie';
+        }
+        drag.lastStep = stepIdx;
+        renderSequencer();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      appState.pianoDrag = null;
+    });
+
+    els.pianoRollGrid.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.piano-cell')) {
+        e.preventDefault();
+      }
+    });
+
+    // Global Pattern Controls
+    els.patternLengthSelect.addEventListener('change', (e) => {
+      appState.pattern.length = Number(e.target.value);
+      renderSequencer();
+    });
+
+    els.tripletToggleBtn.addEventListener('click', () => {
+      appState.pattern.triplet = !appState.pattern.triplet;
+      renderSequencer();
+    });
+
+    els.randomizeBtn.addEventListener('click', randomizeAcidPattern);
+
+    els.clearPatternBtn.addEventListener('click', () => {
+      appState.pattern = createEmptyPattern();
+      renderSequencer();
+      showToast('Pattern geleert (16× C, Normal).', 'info');
+    });
+
+    els.exportJsonBtn.addEventListener('click', exportPatternJson);
+    els.importJsonBtn.addEventListener('click', () => els.importJsonFile.click());
+    els.importJsonFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) importPatternJson(file);
+      e.target.value = '';
+    });
+
+    // MIDI Panel Events
+    els.midiInputSelect.addEventListener('change', bindSelectedMidiPorts);
+    els.midiOutputSelect.addEventListener('change', bindSelectedMidiPorts);
+    els.refreshMidiBtn.addEventListener('click', () => {
+      if (appState.midiAccess) {
+        populateMidiDevices();
+        showToast('MIDI-Geräteliste aktualisiert.', 'info');
+      } else {
+        initWebMIDI();
+      }
+    });
+
+    els.sendToTd3Btn.addEventListener('click', sendPatternToTD3);
+    els.loadFromTd3Btn.addEventListener('click', requestPatternFromTD3);
+
+    // Synth Preview Events
+    els.playStopBtn.addEventListener('click', () => {
+      if (synth.isPlaying) {
+        synth.stop();
+        els.playStopBtn.textContent = '▶ Play';
+        els.playStopBtn.classList.remove('playing');
+      } else {
+        synth.start();
+        els.playStopBtn.textContent = '■ Stop';
+        els.playStopBtn.classList.add('playing');
+      }
+    });
+
+    [els.waveSawBtn, els.waveSquareBtn].forEach((btn) => {
+      btn.addEventListener('click', () => {
+        els.waveSawBtn.classList.toggle('active', btn === els.waveSawBtn);
+        els.waveSquareBtn.classList.toggle('active', btn === els.waveSquareBtn);
+        synth.setWaveform(btn.dataset.wave);
+      });
+    });
+
+    els.bpmSlider.addEventListener('input', (e) => updateBpm(e.target.value));
+    els.bpmInput.addEventListener('change', (e) => updateBpm(e.target.value));
+
+    els.cutoffSlider.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      els.cutoffVal.textContent = `${v} Hz`;
+      synth.setParams({ cutoff: v });
+    });
+
+    els.resoSlider.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      els.resoVal.textContent = v.toFixed(1);
+      synth.setParams({ resonance: v });
+    });
+
+    els.envModSlider.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      els.envModVal.textContent = `${v}%`;
+      synth.setParams({ envMod: v / 100 });
+    });
+
+    els.decaySlider.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      els.decayVal.textContent = `${v} ms`;
+      synth.setParams({ decay: v / 1000 });
+    });
+
+    els.volSlider.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      els.volVal.textContent = `${v}%`;
+      synth.setParams({ volume: v / 100 });
+    });
+
+    // Keyboard shortcut: Spacebar toggles Play/Stop (when not typing in an input/select)
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        els.playStopBtn.click();
+      }
+    });
+
+    // Collapsible Debug Console Events
+    function toggleDebugConsole() {
+      const isOpen = els.debugPanel.classList.toggle('open');
+      els.debugHeader.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    els.debugHeader.addEventListener('click', toggleDebugConsole);
+    els.debugHeader.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleDebugConsole();
+      }
+    });
+
+    els.testLoopbackBtn.addEventListener('click', () => {
+      const g = Number(els.slotGroup.value);
+      const p = Number(els.slotPattern.value);
+      const s = els.slotSection.value;
+      const encoded = TD3SysExHandler.encodePattern(appState.pattern, g, p, s);
+      addDebugLog('tx', `[Loopback-Test] Kodiert → Group ${g + 1} / Pattern ${p + 1}${s} (${encoded.length} Bytes)`, encoded);
+      try {
+        const decoded = TD3SysExHandler.decodePattern(encoded);
+        const match = JSON.stringify(decoded.pattern) === JSON.stringify(appState.pattern);
+        addDebugLog(
+          match ? 'info' : 'err',
+          `[Loopback-Test] Dekodiert: ${match ? '100% verlustfreier Round-Trip OK' : 'Abweichung erkannt!'} (Slot G${decoded.slot.group + 1}-P${decoded.slot.pattern + 1}${decoded.slot.section}, ${decoded.pattern.length} Steps)`
+        );
+        showToast(match ? 'SysEx Encode/Decode Round-Trip OK!' : 'SysEx Round-Trip Abweichung!', match ? 'success' : 'error');
+      } catch (err) {
+        addDebugLog('err', `[Loopback-Test] Fehler: ${err.message}`);
+      }
+    });
+
+    els.copyLogBtn.addEventListener('click', async () => {
+      const text = appState.logEntries
+        .map((e) => `[${e.timeStr}] [${e.type.toUpperCase()}] ${e.summary}${e.hexStr ? '\n  ' + e.hexStr : ''}`)
+        .join('\n');
+      try {
+        await navigator.clipboard.writeText(text || '(Log leer)');
+        showToast('Debug-Log in Zwischenablage kopiert.', 'success');
+      } catch {
+        showToast('Kopieren in Zwischenablage nicht möglich.', 'error');
+      }
+    });
+
+    els.clearLogBtn.addEventListener('click', () => {
+      appState.logEntries = [];
+      els.debugLog.innerHTML = '';
+      els.debugCountBadge.textContent = '0 Einträge';
+    });
+
+    /* =========================================================================
+       11. BOOTSTRAP
+       ========================================================================= */
+    initLengthDropdown();
+    renderSequencer();
+    initWebMIDI();
+  </script>
+</body>
+</html>
